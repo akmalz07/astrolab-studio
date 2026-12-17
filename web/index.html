@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AstroLab Studio — Exoplanet Transit Hunter, N-Body Gravity &amp; Doppler Lab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="space-glow space-glow-1"></div>
+  <div class="space-glow space-glow-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="orbit-logo" aria-hidden="true">
+        <svg viewBox="0 0 38 38" width="36" height="36">
+          <ellipse cx="19" cy="19" rx="16" ry="7" fill="none" stroke="#38bdf8" stroke-width="1.8" transform="rotate(-24 19 19)"/>
+          <circle cx="19" cy="19" r="6" fill="#f59e0b"/>
+          <circle cx="31" cy="13" r="3.2" fill="#a78bfa"/>
+        </svg>
+      </div>
+      <div>
+        <h1>AstroLab Studio</h1>
+        <p class="brand-sub">Computational Astrophysics &amp; Time-Series Signal Processing</p>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist" aria-label="Astrophysics modules">
+      <button class="nav-tab active" data-tab="transit" role="tab" aria-selected="true">
+        <span class="tab-dot gold"></span>Exoplanet Transit Hunter
+      </button>
+      <button class="nav-tab" data-tab="nbody" role="tab" aria-selected="false">
+        <span class="tab-dot cyan"></span>N-Body Gravity Sandbox
+      </button>
+      <button class="nav-tab" data-tab="doppler" role="tab" aria-selected="false">
+        <span class="tab-dot rose"></span>Doppler RV &amp; Redshift
+      </button>
+    </nav>
+
+    <div class="status-pill">
+      <span class="pulse"></span>
+      <span>BLS · Velocity-Verlet · Kepler</span>
+    </div>
+  </header>
+
+  <main class="studio-main">
+    <!-- ==================== TAB 1: EXOPLANET TRANSIT HUNTER ==================== -->
+    <section id="tab-transit" class="tab-panel active">
+      <div class="panel-header">
+        <div>
+          <h2>NASA Kepler Exoplanet Transit Hunter</h2>
+          <p>Analyze noisy photometric time-series light curves, run a <strong>Box Least Squares (BLS) Periodogram</strong> to detect periodic starlight dips, and phase-fold the signal to measure exoplanet radius and habitability.</p>
+        </div>
+        <div class="toolbar-inline">
+          <select id="transit-preset" class="control-select" aria-label="Exoplanet preset">
+            <option value="hd209">HD 209458 b — Hot Jupiter (P = 3.52 d)</option>
+            <option value="trappist">TRAPPIST-1e — Red Dwarf Earth (P = 6.10 d)</option>
+            <option value="kepler">Kepler-186f — Habitable Super-Earth (P = 8.40 d*)</option>
+            <option value="mystery">Mystery Signal — Blind BLS Discovery!</option>
+          </select>
+          <button id="btn-run-bls" class="btn btn-primary">Auto-Detect Period (BLS)</button>
+          <button id="btn-resample-noise" class="btn btn-ghost">New Telescope Obs.</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sliders-grid-5">
+          <label class="slider-field">
+            <div class="slider-label"><span>True Period (days)</span><strong class="mono gold-txt" id="tr-p-val">3.52 d</strong></div>
+            <input id="tr-p" type="range" min="1.5" max="10.0" step="0.02" value="3.52" />
+          </label>
+          <label class="slider-field">
+            <div class="slider-label"><span>Planet Radius (R<sub>⊕</sub>)</span><strong class="mono cyan-txt" id="tr-rp-val">11.2 R⊕</strong></div>
+            <input id="tr-rp" type="range" min="0.8" max="16.0" step="0.1" value="11.2" />
+          </label>
+          <label class="slider-field">
+            <div class="slider-label"><span>Host Star Radius (R<sub>☉</sub>)</span><strong class="mono" id="tr-rs-val">1.00 R☉</strong></div>
+            <input id="tr-rs" type="range" min="0.12" max="1.60" step="0.02" value="1.00" />
+          </label>
+          <label class="slider-field">
+            <div class="slider-label"><span>Photometric Noise</span><strong class="mono rose-txt" id="tr-noise-val">1400 ppm</strong></div>
+            <input id="tr-noise" type="range" min="100" max="5000" step="100" value="1400" />
+          </label>
+          <label class="slider-field">
+            <div class="slider-label"><span>Fold Trial Period</span><strong class="mono emerald-txt" id="tr-fold-val">3.52 d</strong></div>
+            <input id="tr-fold" type="range" min="1.4" max="10.2" step="0.02" value="3.52" />
+          </label>
+        </div>
+      </div>
+
+      <div class="kpi-grid-5">
+        <div class="card kpi-card">
+          <span class="kpi-label">BLS Detected Period</span>
+          <span class="kpi-value mono gold-txt" id="kpi-bls-p">3.52 d</span>
+          <span class="small muted" id="kpi-bls-snr">Peak SDE</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Transit Depth ΔF/F</span>
+          <span class="kpi-value mono cyan-txt" id="kpi-depth">1.05%</span>
+          <span class="small muted">(R<sub>p</sub> / R<sub>*</sub>)²</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Derived Radius</span>
+          <span class="kpi-value mono" id="kpi-rp">11.2 R⊕</span>
+          <span class="small muted" id="kpi-class">Gas Giant</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Equilibrium Temp</span>
+          <span class="kpi-value mono" id="kpi-teq">1200 K</span>
+          <span class="small muted" id="kpi-au">a = 0.045 AU</span>
+        </div>
+        <div class="card kpi-card" id="kpi-hz-card">
+          <span class="kpi-label">Habitability Verdict</span>
+          <span class="kpi-value mono" id="kpi-hz">TOO HOT</span>
+          <span class="small muted" id="kpi-hz-sub">Inside runaway zone</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>1. Raw Space-Telescope Light Curve (Normalized Flux vs. Time)</h3>
+            <span class="muted small" id="tr-preset-note">32 days of continuous photometric observations showing periodic transit dips.</span>
+          </div>
+          <span class="mono small muted">Cyan dots: noisy flux &nbsp;|&nbsp; Gold line: transit model</span>
+        </div>
+        <canvas id="transit-raw-canvas" width="1120" height="225" class="full-canvas"></canvas>
+      </div>
+
+      <div class="grid-2-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>2. Box Least Squares (BLS) Periodogram</h3>
+              <span class="muted small">Click any peak on the graph to phase-fold at that trial period!</span>
+            </div>
+            <span class="badge gold mono" id="bls-peak-badge">Peak: 3.52 d</span>
+          </div>
+          <canvas id="transit-bls-canvas" width="560" height="270" class="full-canvas clickable-canvas"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>3. Phase-Folded Transit Light Curve</h3>
+              <span class="muted small">Stacking orbits cancels random noise and reveals the transit shape</span>
+            </div>
+            <span class="badge emerald mono" id="fold-status-badge">Aligned</span>
+          </div>
+          <canvas id="transit-fold-canvas" width="560" height="270" class="full-canvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: N-BODY GRAVITY SANDBOX ==================== -->
+    <section id="tab-nbody" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>2D N-Body Gravitational Orbit Sandbox</h2>
+          <p>Symplectic <strong>Velocity-Verlet</strong> gravitational physics engine. <strong>Click and drag anywhere in space</strong> to sling new comets, rocky planets, gas giants, or stars into orbit and monitor live energy conservation.</p>
+        </div>
+        <div class="toolbar-inline">
+          <select id="nbody-preset" class="control-select" aria-label="Orbital system preset">
+            <option value="solar">Solar System (Star + 4 Planets)</option>
+            <option value="binary">Binary Stars + Circumbinary Planet</option>
+            <option value="fig8">Figure-8 Three-Body Choreography</option>
+            <option value="slingshot">Rogue Star Gravitational Slingshot</option>
+          </select>
+          <button id="nbody-play" class="btn btn-primary">Pause</button>
+          <button id="nbody-reset" class="btn btn-ghost">Reset Preset</button>
+          <button id="nbody-clear" class="btn btn-danger-ghost">Clear Space</button>
+        </div>
+      </div>
+
+      <div class="card nbody-toolbar-card">
+        <div class="nbody-controls-row">
+          <div class="mass-picker">
+            <span class="field-label">Launch Body Type (Click &amp; Drag Canvas):</span>
+            <div class="seg-toggle" id="body-type-group">
+              <button class="seg-btn" data-type="comet">Comet (0.01)</button>
+              <button class="seg-btn active" data-type="planet">Planet (0.08)</button>
+              <button class="seg-btn" data-type="giant">Gas Giant (0.4)</button>
+              <button class="seg-btn" data-type="star">Star (10.0)</button>
+            </div>
+          </div>
+
+          <label class="slider-field compact-slider">
+            <div class="slider-label"><span>Sim Speed</span><strong class="mono cyan-txt" id="nb-speed-val">1.0×</strong></div>
+            <input id="nb-speed" type="range" min="0.2" max="2.5" step="0.1" value="1.0" />
+          </label>
+
+          <label class="toggle-chip">
+            <input id="nb-trails" type="checkbox" checked />
+            <span>Orbit Trails</span>
+          </label>
+          <label class="toggle-chip">
+            <input id="nb-vectors" type="checkbox" />
+            <span>Velocity Vectors</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card canvas-card-tight">
+        <canvas id="nbody-canvas" width="1140" height="470" class="full-canvas space-canvas"></canvas>
+      </div>
+
+      <div class="kpi-grid-5">
+        <div class="card kpi-card">
+          <span class="kpi-label">Active Bodies</span>
+          <span class="kpi-value mono cyan-txt" id="nb-count">5</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Kinetic Energy K</span>
+          <span class="kpi-value mono gold-txt" id="nb-ke">0.00</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Potential Energy U</span>
+          <span class="kpi-value mono violet-txt" id="nb-pe">0.00</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Total Energy E = K+U</span>
+          <span class="kpi-value mono" id="nb-tot">0.00</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Energy Drift |ΔE/E₀|</span>
+          <span class="kpi-value mono emerald-txt" id="nb-drift">0.000%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: DOPPLER RV & REDSHIFT ==================== -->
+    <section id="tab-doppler" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Doppler Radial Velocity &amp; Spectral Redshift Lab</h2>
+          <p>Observe how an orbiting exoplanet tugs its host star around their shared center of mass, shifting Hydrogen Balmer absorption lines toward blue (approaching) and red (receding) while solving Kepler's Equation <strong>M = E − e sin E</strong>.</p>
+        </div>
+        <div class="toolbar-inline">
+          <select id="rv-preset" class="control-select" aria-label="RV exoplanet preset">
+            <option value="peg51">51 Pegasi b — First Sun-Like Exoplanet (e = 0.01)</option>
+            <option value="ecc">HD 80606 b — Extreme Eccentric Comet-Planet (e = 0.65)</option>
+            <option value="superj">Super-Jupiter Close-In (M = 4.5 M_J, e = 0.25)</option>
+          </select>
+          <button id="rv-play" class="btn btn-primary">Pause Orbit</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sliders-grid-5">
+          <label class="slider-field">
+            <div class="slider-label"><span>Planet Mass (M<sub>J</sub>)</span><strong class="mono gold-txt" id="rv-mp-val">0.47 M_J</strong></div>
+            <input id="rv-mp" type="range" min="0.1" max="8.0" step="0.05" value="0.47" />
+          </label>
+          <label class="slider-field">
+            <div class="slider-label"><span>Star Mass (M<sub>☉</sub>)</span><strong class="mono" id="rv-ms-val">1.11 M☉</strong></div>
+            <input id="rv-ms" type="range" min="0.2" max="2.5" step="0.05" value="1.11" />
+          </label>
+          <label class="slider-field">
+            <div class="slider-label"><span>Orbital Period (days)</span><strong class="mono cyan-txt" id="rv-p-val">4.23 d</strong></div>
+            <input id="rv-p" type="range" min="1.0" max="60.0" step="0.5" value="4.23" />
+          </label>
+          <label class="slider-field">
+            <div class="slider-label"><span>Eccentricity (e)</span><strong class="mono violet-txt" id="rv-e-val">0.01</strong></div>
+            <input id="rv-e" type="range" min="0.00" max="0.72" step="0.01" value="0.01" />
+          </label>
+          <label class="slider-field">
+            <div class="slider-label"><span>Inclination (i)</span><strong class="mono emerald-txt" id="rv-i-val">90°</strong></div>
+            <input id="rv-i" type="range" min="10" max="90" step="5" value="90" />
+          </label>
+        </div>
+      </div>
+
+      <div class="grid-2-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Live Barycentric Star–Planet Wobble</h3>
+              <span class="muted small">Observer telescope positioned at bottom (line of sight ↑)</span>
+            </div>
+            <span class="badge cyan mono" id="rv-live-vr">v_r = 0.0 m/s</span>
+          </div>
+          <canvas id="rv-orbit-canvas" width="520" height="320" class="full-canvas"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Keplerian Radial Velocity Curve v<sub>r</sub>(φ)</h3>
+              <span class="muted small">Semi-amplitude K = <strong class="gold-txt mono" id="rv-k-val">55.4 m/s</strong> &middot; M<sub>p</sub> sin i = <strong class="mono" id="rv-msini">0.47 M_J</strong></span>
+            </div>
+            <span class="badge rose mono" id="rv-shift-badge">REST</span>
+          </div>
+          <canvas id="rv-curve-canvas" width="560" height="225" class="full-canvas"></canvas>
+          <div class="spectrum-wrap">
+            <div class="small muted" style="margin:10px 0 6px;display:flex;justify-content:space-between;">
+              <span>Optical Hydrogen Balmer Absorption Spectrum (Exaggerated Shift for Visibility)</span>
+              <span class="mono" id="rv-halpha-nm">Hα = 656.2800 nm</span>
+            </div>
+            <canvas id="rv-spectrum-canvas" width="560" height="58" class="full-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="studio-footer">
+    <span>AstroLab Studio &middot; Built with Box Least Squares (BLS) Periodogram, Velocity-Verlet N-Body Physics &amp; Keplerian Doppler Spectroscopy.</span>
+    <span class="mono">Run Python tests: python -m unittest discover -s tests -v</span>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
